@@ -1,0 +1,88 @@
+﻿@model IEnumerable<BitsTestTask.Models.Contact>
+
+<div class="container mt-4">
+    <h2>Contact Manager</h2>
+
+    <form asp-action="UploadCsv" method="post" enctype="multipart/form-data" class="mb-4 p-3 border rounded bg-light">
+        <label>Upload Contacts (CSV):</label>
+        <input type="file" name="file" accept=".csv" class="form-control-file" required />
+        <button type="submit" class="btn btn-success btn-sm">Process File</button>
+    </form>
+
+    <table id="contactsTable" class="table table-bordered hover">
+        <thead class="thead-dark">
+            <tr>
+                <th>Name</th>
+                <th>Birth Date</th>
+                <th>Married</th>
+                <th>Phone</th>
+                <th>Salary</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr data-id="@item.Id">
+                    <td contenteditable="true" class="edit-cell" data-field="Name">@item.Name</td>
+                    <td contenteditable="true" class="edit-cell" data-field="DateOfBirth">@item.DateOfBirth.ToString("yyyy-MM-dd")</td>
+                    <td class="text-center">
+                        <input type="checkbox" @(item.Married ? "checked" : "") class="edit-bool" />
+                    </td>
+                    <td contenteditable="true" class="edit-cell" data-field="Phone">@item.Phone</td>
+                    <td contenteditable="true" class="edit-cell" data-field="Salary">@item.Salary</td>
+                    <td>
+                        <button class="btn btn-outline-danger btn-sm delete-btn">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            var table = $('#contactsTable').DataTable();
+
+            $('.edit-cell').on('blur', function() {
+                saveRow($(this).closest('tr'));
+            });
+
+            $('.edit-bool').on('change', function() {
+                saveRow($(this).closest('tr'));
+            });
+
+            function saveRow(row) {
+                var data = {
+                    Id: row.data('id'),
+                    Name: row.find('[data-field="Name"]').text(),
+                    DateOfBirth: row.find('[data-field="DateOfBirth"]').text(),
+                    Married: row.find('.edit-bool').is(':checked'),
+                    Phone: row.find('[data-field="Phone"]').text(),
+                    Salary: row.find('[data-field="Salary"]').text()
+                };
+
+                $.post('/Contacts/Edit', data)
+                    .done(function() { toastr.success('Saved!'); })
+                    .fail(function() { toastr.error('Validation error!'); });
+            }
+
+            $('.delete-btn').click(function() {
+                var row = $(this).closest('tr');
+                if(confirm("Delete this contact?")) {
+                    $.post('/Contacts/Delete', { id: row.data('id') }, function() {
+                        table.row(row).remove().draw();
+                        toastr.info('Contact deleted');
+                    });
+                }
+            });
+        });
+    </script>
+}
